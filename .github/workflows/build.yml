@@ -1,0 +1,69 @@
+name: Build Windows EXE
+
+# Builds the FULL WiFi Commander v2 into a Windows installer (.exe).
+# Trigger manually from the Actions tab ("Run workflow"), or it runs
+# automatically on every push to main/master.
+# made by discord.gg/jcjYXNpQ8X
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download platform-tools (adb.exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path tools | Out-Null
+          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile "platform-tools.zip"
+          Expand-Archive -Path "platform-tools.zip" -DestinationPath "pt-temp" -Force
+          Copy-Item "pt-temp\platform-tools\adb.exe" "tools\adb.exe" -Force
+          Copy-Item "pt-temp\platform-tools\AdbWinApi.dll" "tools\AdbWinApi.dll" -Force -ErrorAction SilentlyContinue
+          Copy-Item "pt-temp\platform-tools\AdbWinUsbApi.dll" "tools\AdbWinUsbApi.dll" -Force -ErrorAction SilentlyContinue
+          Remove-Item "platform-tools.zip","pt-temp" -Recurse -Force
+
+      - name: Download scrcpy.exe
+        shell: pwsh
+        run: |
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Genymobile/scrcpy/releases/latest"
+          $asset = $rel.assets | Where-Object { $_.name -like "*win64*" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "scrcpy.zip"
+          Expand-Archive -Path "scrcpy.zip" -DestinationPath "scrcpy-temp" -Force
+          $dir = Get-ChildItem "scrcpy-temp" -Directory | Select-Object -First 1
+          $src = if ($dir) { $dir.FullName } else { "scrcpy-temp" }
+          Copy-Item "$src\*.exe" "tools\" -Force
+          Copy-Item "$src\*.dll" "tools\" -Force -ErrorAction SilentlyContinue
+          # scrcpy-server has no extension
+          Copy-Item "$src\scrcpy-server" "tools\" -Force -ErrorAction SilentlyContinue
+          Remove-Item "scrcpy.zip","scrcpy-temp" -Recurse -Force
+
+      - name: List bundled tools
+        shell: pwsh
+        run: Get-ChildItem tools
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installer
+        run: npm run build
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFi-Commander-Setup
+          path: dist/*.exe
+          if-no-files-found: error

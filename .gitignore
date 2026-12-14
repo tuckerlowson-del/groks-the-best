@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+tools/*.exe
+tools/*.dll
+tools/scrcpy-server
+.DS_Store
+Thumbs.db
+*.zip
+*.exe

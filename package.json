@@ -1,0 +1,63 @@
+{
+  "name": "wifi-commander",
+  "version": "2.0.0",
+  "description": "WiFi Commander v2 — Full network + Android control center",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build": "electron-builder --win nsis --publish never",
+    "pack": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "ping": "^0.4.4",
+    "node-arp": "^1.0.6",
+    "electron-updater": "^6.1.7"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.wificommander.app",
+    "productName": "WiFi Commander",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "public/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "tools/",
+        "to": "tools/",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "sign": false,
+      "signingHashAlgorithms": []
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WiFi Commander"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "YOUR_GITHUB_USERNAME",
+      "repo": "wifi-commander"
+    },
+    "artifactName": "WiFiCommander-Setup-${version}.${ext}",
+    "compression": "maximum"
+  }
+}
