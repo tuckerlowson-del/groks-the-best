@@ -1,0 +1,43 @@
+name: Publish successful Windows build
+
+on:
+  workflow_run:
+    workflows: [Build Windows EXE]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish installer from successful main build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONCLUSION" != success || "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            echo "Not a successful build from this repository; skipping publication."
+            exit 0
+          fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name WiFi-Commander-Setup --dir release-assets
+          shopt -s nullglob
+          installers=(release-assets/*.exe)
+          if (( ${#installers[@]} == 0 )); then
+            echo "No Windows installer found in the build artifact." >&2
+            exit 1
+          fi
+          gh release create "build-${RUN_ID}-${RUN_ATTEMPT}" "${installers[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$HEAD_SHA" \
+            --title "Windows build ${RUN_ID} (attempt ${RUN_ATTEMPT})" \
+            --notes "Automatically generated from successful build ${RUN_ID}. A successful build does not mean the app has been device-tested."
