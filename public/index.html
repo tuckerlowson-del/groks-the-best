@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WiFi Commander v2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="scanline"></div>
+<div id="toastStack"></div>
+
+<!-- Titlebar -->
+<div class="titlebar">
+  <div class="tb-gem">W</div>
+  <div class="tb-brand">WIFI COMMANDER <span class="tb-ver">v2.0</span></div>
+  <div class="tb-fill"></div>
+  <div id="clock" style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-right:10px;"></div>
+  <span id="adbBadge" class="badge" style="margin-right:6px">ADB: --</span>
+  <span id="routerBadge" class="badge" style="margin-right:10px">ROUTER: --</span>
+  <div class="tb-controls">
+    <button onclick="wfc.minimize()">─</button>
+    <button onclick="wfc.maximize()">□</button>
+    <button class="x" onclick="wfc.close()">✕</button>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">⌁</div>
+    <div>
+      <b>WIFI COMMANDER</b>
+      <small>NETWORK CONTROL CENTER</small>
+    </div>
+  </div>
+  <div class="nav-section">NAVIGATION</div>
+  <nav>
+    <button class="active" data-page="home"><span class="ni">◈</span> Dashboard</button>
+    <button data-page="scan"><span class="ni">⌁</span> Network Scan</button>
+    <button data-page="router"><span class="ni">📡</span> Router Control</button>
+    <button data-page="android"><span class="ni">🤖</span> Android Control</button>
+    <button data-page="mirror"><span class="ni">🖥</span> Screen Mirror</button>
+    <button data-page="files"><span class="ni">📁</span> File Manager</button>
+    <button data-page="intel"><span class="ni">🔍</span> Device Intel</button>
+    <button data-page="terminal"><span class="ni">⌨</span> ADB Terminal</button>
+    <button data-page="settings"><span class="ni">⚙</span> Settings</button>
+  </nav>
+  <div class="side-status">
+    <i id="dot"></i>
+    <div>
+      <b id="sLabel">READY</b>
+      <small id="sSub">System online</small>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main>
+
+  <!-- ═══ DASHBOARD ══════════════════════════════════════ -->
+  <section id="home" class="page active">
+    <div class="hero">
+      <div>
+        <span class="hero-tag">HUAWEI E5576-325 // FULL NETWORK CONTROL</span>
+        <h2>TOTAL NETWORK<br><strong>DOMINATION.</strong></h2>
+        <p>Scan every device · Block anyone · Mirror Android in stealth · Read contacts, SMS, calls · Control remotely.</p>
+        <div class="row gap">
+          <button class="btn-primary" onclick="showPage('scan');startScan()">SCAN NETWORK →</button>
+          <button class="btn-sec" onclick="showPage('router')">ROUTER CONTROL</button>
+        </div>
+      </div>
+      <div class="reactor">
+        <div class="rr r1"></div><div class="rr r2"></div><div class="rr r3"></div>
+        <div class="rc">W</div>
+        <span>ONLINE</span>
+      </div>
+    </div>
+    <div class="hud4">
+      <div class="hc"><small>DEVICES ONLINE</small><b id="hDevices">--</b><em>On network</em></div>
+      <div class="hc"><small>ANDROID LINKED</small><b id="hAndroid">--</b><em>ADB device</em></div>
+      <div class="hc"><small>DOWNLOAD</small><b id="hDown">--</b><em>Router speed</em></div>
+      <div class="hc"><small>UPLOAD</small><b id="hUp">--</b><em>Router speed</em></div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <div class="ph"><div><small>QUICK ACTIONS</small><h3>Fast Deploy</h3></div></div>
+        <div class="qgrid">
+          <button onclick="showPage('scan');startScan()"><b>🔍</b>Scan Net</button>
+          <button onclick="showPage('router')"><b>📡</b>Router</button>
+          <button onclick="showPage('android')"><b>🤖</b>Android</button>
+          <button onclick="showPage('mirror')"><b>🖥</b>Mirror</button>
+          <button onclick="showPage('intel')"><b>📊</b>Intel</button>
+          <button onclick="showPage('terminal')"><b>⌨</b>Terminal</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><small>THIS MACHINE</small><h3>Local Host</h3></div></div>
+        <div id="localInfo" class="info-txt">Loading…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ NETWORK SCAN ═══════════════════════════════════ -->
+  <section id="scan" class="page">
+    <div class="phead">
+      <div><small>NETWORK SCAN</small><h2>Device Matrix</h2><p>Find every device on your WiFi network.</p></div>
+      <div class="row gap">
+        <input id="subnetIn" class="inp-sm" value="192.168.8" placeholder="Subnet e.g. 192.168.8">
+        <button class="btn-primary" onclick="startScan()">⌁ SCAN NOW</button>
+      </div>
+    </div>
+    <div id="scanProg" style="display:none" class="prog-wrap mb">
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <div class="prog-lbl" id="progLbl">Scanning…</div>
+    </div>
+    <div id="scanGrid" class="dev-grid"><div class="empty">Hit SCAN NOW to discover devices</div></div>
+  </section>
+
+  <!-- ═══ ROUTER ══════════════════════════════════════════ -->
+  <section id="router" class="page">
+    <div class="phead"><div><small>HUAWEI E5576-325</small><h2>Router Control</h2><p>Login once to manage all connected devices.</p></div></div>
+
+    <div class="panel">
+      <div class="ph">
+        <div><small>AUTHENTICATION</small><h3>Router Login</h3></div>
+        <span id="rBadge" class="badge">NOT CONNECTED</span>
+      </div>
+      <div class="row gap wrap">
+        <label>Router IP<input id="rIp" class="inp" value="192.168.8.1" style="width:150px"></label>
+        <label>Password<input id="rPass" class="inp" type="password" placeholder="admin password" value="Ford" style="width:200px"></label>
+        <button class="btn-primary" style="align-self:flex-end" onclick="doRouterLogin()" id="rLoginBtn">CONNECT</button>
+      </div>
+    </div>
+
+    <div id="routerPanels" style="display:none">
+      <div class="panel">
+        <div class="ph">
+          <div><small>LIVE DATA</small><h3>Router Status</h3></div>
+          <button class="btn-sec sm" onclick="loadRouterStatus()">↻ REFRESH</button>
+        </div>
+        <div id="rStatGrid" class="stat-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <div><small>WIFI CLIENTS</small><h3>Connected Devices</h3></div>
+          <div class="row gap">
+            <button class="btn-sec sm" onclick="loadRouterDevices()">↻ REFRESH</button>
+            <button class="btn-danger sm" onclick="confirmAction('Reboot Router','This will cut WiFi for ~30 seconds. Continue?',doRouterReboot)">⟳ REBOOT</button>
+          </div>
+        </div>
+        <div id="rDevGrid" class="dev-grid"><div class="empty">Loading connected devices…</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div><small>SECURITY</small><h3>Change WiFi Password</h3></div></div>
+        <div class="row gap wrap">
+          <label>SSID (WiFi Name)<input id="rSSID" class="inp" placeholder="Your WiFi name" style="width:200px"></label>
+          <label>New Password<input id="rNewPass" class="inp" type="password" placeholder="Min 8 chars" style="width:200px"></label>
+          <button class="btn-danger" style="align-self:flex-end" onclick="changeWifiPass()">CHANGE PASSWORD</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ANDROID CONTROL ═════════════════════════════════ -->
+  <section id="android" class="page">
+    <div class="phead">
+      <div><small>ANDROID COMMANDER</small><h2>Device Control</h2><p>Full control over any Android device via ADB over WiFi.</p></div>
+    </div>
+
+    <!-- Connection Panel -->
+    <div class="panel">
+      <div class="ph"><div><small>ADB CONNECTION</small><h3>Connect Device</h3></div><span id="adbStatus" class="badge">DISCONNECTED</span></div>
+
+      <!-- USB Setup button -->
+      <button id="usbSetupBtn" onclick="usbSetup()"
+        style="width:100%;padding:12px;font-size:13px;font-weight:700;background:linear-gradient(90deg,rgba(255,180,0,.08),rgba(255,140,0,.04));border:1px solid rgba(255,180,0,.4);border-radius:8px;color:#ffb400;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;transition:all .15s;letter-spacing:.05em;">
+        🔌 USB SETUP — plug in cable, click this, unplug
+      </button>
+      <div id="usbSetupStatus" style="display:none;font-size:12px;padding:10px 14px;border-radius:8px;margin-bottom:10px;background:var(--bg3);border:1px solid var(--border)"></div>
+
+      <button id="autoDiscoverBtn" onclick="adbAutoDiscover()"
+        style="width:100%;padding:12px;font-size:13px;font-weight:700;background:linear-gradient(90deg,rgba(0,200,248,.1),rgba(0,245,160,.05));border:1px solid rgba(0,200,248,.35);border-radius:8px;color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;transition:all .15s;letter-spacing:.05em;">
+        🔍 AUTO-DISCOVER ANDROID DEVICES ON NETWORK
+      </button>
+      <div id="autoDiscoverList" style="display:none;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg3)"></div>
+
+      <div style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        or enter manually
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+
+      <div class="row gap wrap">
+        <label>Device IP<input id="devIp" class="inp" placeholder="192.168.8.x" style="width:170px"></label>
+        <label>ADB Port<input id="devPort" class="inp" value="5555" style="width:90px"></label>
+        <button class="btn-primary" style="align-self:flex-end" onclick="adbConnect()" id="adbConnBtn">CONNECT</button>
+        <button class="btn-sec" style="align-self:flex-end" onclick="adbDisconnect()">DISCONNECT</button>
+        <button class="btn-sec" style="align-self:flex-end" onclick="refreshAdbDevices()">LIST DEVICES</button>
+      </div>
+      <div id="adbDevList" class="dev-list mt"></div>
+    </div>
+
+    <!-- Active device bar (shows when connected) -->
+    <div id="deviceBar" class="device-bar" style="display:none">
+      <div class="db-dot"></div>
+      <div>
+        <div class="db-ip" id="dbIp">--</div>
+        <div class="db-label">Active Target Device</div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn-sec sm" onclick="adbDisconnect()">DISCONNECT</button>
+    </div>
+
+    <!-- Controls only shown after connect -->
+    <div id="androidControls" style="display:none">
+
+      <!-- Power -->
+      <div class="panel">
+        <div class="ph"><div><small>POWER CONTROL</small><h3>Device Power</h3></div></div>
+        <!-- PIN bypass input -->
+        <div class="row gap wrap mb" style="background:rgba(255,180,0,.04);border:1px solid rgba(255,180,0,.2);border-radius:8px;padding:10px 14px;">
+          <label style="flex:1;min-width:180px;">PIN / Password (for locked screen)
+            <input id="unlockPin" class="inp" type="password" placeholder="Enter device PIN or leave blank" style="width:100%;margin-top:4px;">
+          </label>
+          <button class="btn-danger" style="align-self:flex-end;font-size:11px;padding:8px 12px;" onclick="aa('disable-lock')" title="Permanently remove PIN lock via locksettings — device must trust ADB">
+            ⚡ DISABLE LOCK SCREEN
+          </button>
+        </div>
+        <div class="act-grid">
+          <button class="act-btn" onclick="aa('lock')"><b>🔒</b><span>Lock Screen</span></button>
+          <button class="act-btn" onclick="aa('unlock')"><b>🔓</b><span>Unlock + PIN</span></button>
+          <button class="act-btn warning" onclick="confirmAction('Reboot Device','This will reboot the target Android phone.',()=>aa('reboot'))"><b>🔄</b><span>Reboot</span></button>
+          <button class="act-btn danger" onclick="confirmAction('Shutdown Device','This will power off the target Android phone.',()=>aa('shutdown'))"><b>⏻</b><span>Shutdown</span></button>
+        </div>
+      </div>
+
+      <!-- Screen -->
+      <div class="panel">
+        <div class="ph"><div><small>DISPLAY CONTROL</small><h3>Screen</h3></div></div>
+        <div class="row gap wrap mb">
+          <label style="flex:1">Brightness
+            <div class="slider-row mt">
+              <input type="range" class="slider" id="brightness" min="0" max="100" value="80" oninput="document.getElementById('brightVal').textContent=this.value+'%'">
+              <span class="slider-val" id="brightVal">80%</span>
+            </div>
+          </label>
+          <button class="btn-sec" style="align-self:flex-end" onclick="aa('brightness')">SET</button>
+        </div>
+        <div class="act-grid">
+          <button class="act-btn" onclick="aa('mirror')"><b>🖥</b><span>Mirror Screen</span></button>
+          <button class="act-btn" onclick="aa('screenshot')"><b>📸</b><span>Screenshot</span></button>
+          <button class="act-btn warning" onclick="aa('record')"><b>🔴</b><span>Record 10s</span></button>
+        </div>
+      </div>
+
+      <!-- Audio -->
+      <div class="panel">
+        <div class="ph"><div><small>AUDIO CONTROL</small><h3>Sound</h3></div></div>
+        <div class="row gap wrap mb">
+          <label style="flex:1">Volume
+            <div class="slider-row mt">
+              <input type="range" class="slider" id="volLevel" min="0" max="15" value="8" oninput="document.getElementById('volVal').textContent=this.value">
+              <span class="slider-val" id="volVal">8</span>
+            </div>
+          </label>
+          <button class="btn-sec" style="align-self:flex-end" onclick="aa('volume')">SET VOL</button>
+          <button class="btn-warn" style="align-self:flex-end" onclick="aa('mute')">🔇 MUTE</button>
+        </div>
+      </div>
+
+      <!-- Connectivity -->
+      <div class="panel">
+        <div class="ph"><div><small>RADIO CONTROL</small><h3>Connectivity</h3></div></div>
+        <div class="act-grid">
+          <button class="act-btn success" onclick="aa('wifi-on')"><b>📶</b><span>WiFi ON</span></button>
+          <button class="act-btn danger" onclick="aa('wifi-off')"><b>📵</b><span>WiFi OFF</span></button>
+          <button class="act-btn success" onclick="aa('bt-on')"><b>🔵</b><span>BT ON</span></button>
+          <button class="act-btn danger" onclick="aa('bt-off')"><b>🔇</b><span>BT OFF</span></button>
+          <button class="act-btn warning" onclick="aa('airplane-on')"><b>✈</b><span>Airplane ON</span></button>
+          <button class="act-btn success" onclick="aa('airplane-off')"><b>🌐</b><span>Airplane OFF</span></button>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="panel">
+        <div class="ph"><div><small>INPUT CONTROL</small><h3>Send Keys & Text</h3></div></div>
+        <div class="row gap wrap mb">
+          <label class="wide">Text to type on device
+            <input id="sendText" class="inp" placeholder="Type anything..." onkeydown="if(event.key==='Enter')aa('send-text')">
+          </label>
+          <button class="btn-primary" style="align-self:flex-end" onclick="aa('send-text')">SEND ↗</button>
+        </div>
+        <div class="key-grid">
+          <button onclick="sendKey(4)">◀ BACK</button>
+          <button onclick="sendKey(3)">⌂ HOME</button>
+          <button onclick="sendKey(187)">▣ RECENTS</button>
+          <button onclick="sendKey(24)">VOL +</button>
+          <button onclick="sendKey(25)">VOL −</button>
+          <button onclick="sendKey(26)">POWER</button>
+          <button onclick="sendKey(66)">ENTER</button>
+          <button onclick="sendKey(67)">⌫ DEL</button>
+          <button onclick="sendKey(84)">🔍 SEARCH</button>
+          <button onclick="sendKey(223)">SLEEP</button>
+          <button onclick="sendKey(224)">WAKE</button>
+          <button onclick="sendKey(276)">MENU</button>
+        </div>
+      </div>
+
+      <!-- Open URL -->
+      <div class="panel">
+        <div class="ph"><div><small>BROWSER</small><h3>Open URL on Device</h3></div></div>
+        <div class="row gap wrap">
+          <label class="wide">URL to open
+            <input id="openUrl" class="inp" placeholder="https://example.com" onkeydown="if(event.key==='Enter')aa('open-url')">
+          </label>
+          <button class="btn-primary" style="align-self:flex-end" onclick="aa('open-url')">OPEN ON DEVICE</button>
+        </div>
+      </div>
+
+      <!-- Apps -->
+      <div class="panel">
+        <div class="ph">
+          <div><small>APP MANAGER</small><h3>Installed Apps</h3></div>
+          <div class="row gap">
+            <button class="btn-sec sm" onclick="loadApps(false)">USER APPS</button>
+            <button class="btn-sec sm" onclick="loadApps(true)">ALL APPS</button>
+            <button class="btn-primary sm" onclick="aa('install')">+ INSTALL APK</button>
+          </div>
+        </div>
+        <input id="appSearch" class="inp mb" placeholder="🔍 Search installed apps…" oninput="filterApps()" style="width:100%">
+        <div id="appList" class="app-list"><div class="empty">Hit USER APPS or ALL APPS to load</div></div>
+      </div>
+
+    </div><!-- /androidControls -->
+  </section>
+
+  <!-- ═══ SCREEN MIRROR ═══════════════════════════════════ -->
+  <section id="mirror" class="page">
+    <div class="phead">
+      <div><small>SCREEN MIRROR</small><h2>Live Screen Control</h2><p>Click the screen to tap · Drag to swipe · Their screen stays black in stealth.</p></div>
+    </div>
+
+    <!-- Interactive in-app mirror -->
+    <div class="panel">
+      <div class="ph">
+        <div><small>INTERACTIVE MIRROR</small><h3>Live Control Panel</h3></div>
+        <div class="row gap">
+          <span id="mirrorFps" style="font-size:11px;color:var(--text3);font-family:var(--mono)">-- fps</span>
+          <span id="mirrorResLabel" style="font-size:11px;color:var(--text3);font-family:var(--mono)"></span>
+          <button class="btn-sec sm" id="stealthToggleBtn" onclick="toggleStealthScreen()">🌑 STEALTH ON</button>
+          <button class="btn-sec sm" onclick="stopLivePreview()">⏹ STOP</button>
+        </div>
+      </div>
+
+      <!-- Control buttons row -->
+      <div class="row gap wrap mb" style="gap:6px">
+        <button class="btn-danger" onclick="startInteractiveMirror(true)" style="flex:1;min-width:160px;">
+          👁 STEALTH MIRROR — their screen black
+        </button>
+        <button class="btn-primary" onclick="startInteractiveMirror(false)" style="flex:1;min-width:140px;">
+          🖥 NORMAL MIRROR
+        </button>
+        <button class="btn-sec" onclick="startScrcpyExternal(true)" style="flex:1;min-width:140px;" title="Opens scrcpy in a separate window with full low-latency control">
+          ⚡ SCRCPY WINDOW (fast)
+        </button>
+        <button class="btn-warn" onclick="stopMirror()" style="flex:1;min-width:100px;">⏹ STOP ALL</button>
+      </div>
+
+      <!-- Device inputs -->
+      <div class="row gap wrap mb" style="font-size:12px">
+        <label>Device IP<input id="mirrorIp" class="inp" placeholder="192.168.8.x" style="width:150px"></label>
+        <label>Port<input id="mirrorPort" class="inp" value="5555" style="width:80px"></label>
+        <label>Refresh ms<input id="mirrorRefreshMs" class="inp" value="400" style="width:70px" title="Lower = faster but more CPU. 300-500 recommended."></label>
+      </div>
+
+      <!-- The screen itself -->
+      <div id="mirrorScreenWrap" style="position:relative;display:flex;justify-content:center;background:#000;border-radius:10px;overflow:hidden;min-height:120px;border:1px solid var(--border)">
+        <div id="mirrorPlaceholder" style="padding:60px 40px;color:var(--text3);font-size:13px;text-align:center;pointer-events:none;">
+          📱 Click <b>STEALTH MIRROR</b> or <b>NORMAL MIRROR</b> to start<br>
+          <span style="font-size:11px;color:var(--text4)">Click the screen to tap · Drag to swipe</span>
+        </div>
+        <img id="previewImg"
+          style="max-width:100%;max-height:75vh;object-fit:contain;display:none;cursor:crosshair;"
+          draggable="false"
+          title="Click to tap · Drag to swipe">
+        <!-- tap ripple overlay -->
+        <div id="tapRipple" style="position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid #00f5a0;pointer-events:none;display:none;transform:translate(-50%,-50%);animation:none;"></div>
+      </div>
+
+      <!-- Touch gesture hint -->
+      <div style="font-size:11px;color:var(--text3);padding:6px 2px;display:flex;gap:16px;flex-wrap:wrap">
+        <span>👆 Click = Tap</span>
+        <span>↕ Drag = Swipe</span>
+        <span>⌨ Use key buttons below for Back/Home/etc</span>
+      </div>
+
+      <!-- Quick gesture buttons -->
+      <div class="key-grid mt" id="mirrorKeyGrid" style="display:none">
+        <button onclick="mirrorKey(4)">◀ BACK</button>
+        <button onclick="mirrorKey(3)">⌂ HOME</button>
+        <button onclick="mirrorKey(187)">▣ RECENTS</button>
+        <button onclick="mirrorKey(24)">VOL +</button>
+        <button onclick="mirrorKey(25)">VOL −</button>
+        <button onclick="mirrorKey(26)">POWER</button>
+        <button onclick="mirrorKey(66)">ENTER</button>
+        <button onclick="mirrorKey(67)">⌫ DEL</button>
+      </div>
+    </div>
+
+    <!-- scrcpy for external window info -->
+    <div class="panel" style="opacity:.75">
+      <div class="ph"><div><small>SCRCPY EXTERNAL WINDOW</small><h3>Low-Latency Separate Window</h3></div></div>
+      <div class="infobox yellow mb">
+        ⚡ <b>SCRCPY WINDOW</b> opens a separate fullscreen window with ~50ms latency. You can click and type in that window. <b>Stealth ON = their screen stays black.</b>
+      </div>
+      <div class="act-grid">
+        <button class="act-btn danger" onclick="startScrcpyExternal(true)"><b>👁</b><span>Stealth Window</span></button>
+        <button class="act-btn" onclick="startScrcpyExternal(false)"><b>🖥</b><span>Normal Window</span></button>
+        <button class="act-btn warning" onclick="stopScrcpyExternal()"><b>⏹</b><span>Close Window</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FILE MANAGER ════════════════════════════════════ -->
+  <section id="files" class="page">
+    <div class="phead"><div><small>FILE MANAGER</small><h2>Device Files</h2><p>Browse and pull files from the connected Android device.</p></div></div>
+    <div class="panel">
+      <div class="ph"><div><small>BROWSER</small><h3>File System</h3></div>
+        <div class="row gap">
+          <button class="btn-sec sm" onclick="navFile('/sdcard/')">📱 /sdcard</button>
+          <button class="btn-sec sm" onclick="navFile('/sdcard/DCIM/')">📷 DCIM</button>
+          <button class="btn-sec sm" onclick="navFile('/sdcard/Download/')">⬇ Downloads</button>
+        </div>
+      </div>
+      <div class="row gap mb">
+        <label class="wide">Path
+          <input id="filePath" class="inp" value="/sdcard/" onkeydown="if(event.key==='Enter')browseFiles()">
+        </label>
+        <button class="btn-primary" style="align-self:flex-end" onclick="browseFiles()">BROWSE</button>
+      </div>
+      <div id="fileBreadcrumb" class="breadcrumb mb"></div>
+      <div id="fileList" class="file-list"><div class="empty">Enter a path and hit BROWSE</div></div>
+    </div>
+  </section>
+
+  <!-- ═══ DEVICE INTEL ════════════════════════════════════ -->
+  <section id="intel" class="page">
+    <div class="phead">
+      <div><small>INTELLIGENCE</small><h2>Device Intel</h2><p>Extract all data from the connected Android.</p></div>
+      <button class="btn-primary" onclick="loadAllIntel()">⬇ LOAD ALL</button>
+    </div>
+
+    <div class="g2">
+      <div class="panel">
+        <div class="ph"><div><small>HARDWARE</small><h3>Device Info</h3></div><button class="btn-sec sm" onclick="loadIntel('props')">LOAD</button></div>
+        <div id="intelProps" class="info-txt">Hit LOAD</div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><small>POWER</small><h3>Battery</h3></div><button class="btn-sec sm" onclick="loadIntel('battery')">LOAD</button></div>
+        <div id="intelBattery" class="info-txt">Hit LOAD</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><small>GPS / LOCATION</small><h3>Last Known Location</h3></div><button class="btn-sec sm" onclick="loadIntel('location')">LOAD</button></div>
+      <pre id="intelLocation" class="code-out">Hit LOAD</pre>
+    </div>
+
+    <div class="g2">
+      <div class="panel">
+        <div class="ph"><div><small>CONTACTS</small><h3>Contact List</h3></div><button class="btn-sec sm" onclick="loadIntel('contacts')">LOAD</button></div>
+        <pre id="intelContacts" class="code-out" style="max-height:280px">Hit LOAD</pre>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><small>MESSAGES</small><h3>SMS Inbox</h3></div><button class="btn-sec sm" onclick="loadIntel('sms')">LOAD</button></div>
+        <pre id="intelSms" class="code-out" style="max-height:280px">Hit LOAD</pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><small>CALL LOG</small><h3>Recent Calls</h3></div><button class="btn-sec sm" onclick="loadIntel('calls')">LOAD</button></div>
+      <pre id="intelCalls" class="code-out" style="max-height:220px">Hit LOAD</pre>
+    </div>
+
+    <div class="g3">
+      <div class="panel">
+        <div class="ph"><div><small>PROCESSOR</small><h3>CPU</h3></div><button class="btn-sec sm" onclick="loadIntel('cpu')">LOAD</button></div>
+        <pre id="intelCpu" class="code-out">Hit LOAD</pre>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><small>RAM</small><h3>Memory</h3></div><button class="btn-sec sm" onclick="loadIntel('memory')">LOAD</button></div>
+        <pre id="intelMemory" class="code-out">Hit LOAD</pre>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><small>STORAGE</small><h3>Disk</h3></div><button class="btn-sec sm" onclick="loadIntel('storage')">LOAD</button></div>
+        <pre id="intelStorage" class="code-out">Hit LOAD</pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><small>PROCESSES</small><h3>Running Apps</h3></div><button class="btn-sec sm" onclick="loadIntel('running')">LOAD</button></div>
+      <pre id="intelRunning" class="code-out" style="max-height:200px">Hit LOAD</pre>
+    </div>
+  </section>
+
+  <!-- ═══ ADB TERMINAL ════════════════════════════════════ -->
+  <section id="terminal" class="page">
+    <div class="phead"><div><small>ADB TERMINAL</small><h2>Shell Access</h2><p>Run any ADB shell command on the target device.</p></div></div>
+    <div class="panel">
+      <div class="ph"><div><small>INTERACTIVE SHELL</small><h3>Command Runner</h3></div>
+        <button class="btn-sec sm" onclick="clearTerm()">CLEAR</button>
+      </div>
+      <div class="row gap mb">
+        <label class="wide" style="flex-direction:row;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:0 12px;">
+          <span style="color:var(--accent3);font-family:var(--mono);font-size:13px;">$</span>
+          <input id="termCmd" style="flex:1;background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px 0;outline:none;" placeholder="shell command…" onkeydown="if(event.key==='Enter')runTerm()">
+        </label>
+        <button class="btn-primary" style="align-self:stretch;padding:0 20px" onclick="runTerm()">RUN</button>
+      </div>
+      <div class="term-shortcuts mb">
+        <span>Quick:</span>
+        <button onclick="setCmd('top -bn1 | head -15')">CPU</button>
+        <button onclick="setCmd('pm list packages -3')">User Apps</button>
+        <button onclick="setCmd('dumpsys battery')">Battery</button>
+        <button onclick="setCmd('netstat -an')">Network</button>
+        <button onclick="setCmd('ls /sdcard/')">Files</button>
+        <button onclick="setCmd('getprop ro.product.model')">Model</button>
+        <button onclick="setCmd('id')">Who Am I</button>
+        <button onclick="setCmd('ifconfig wlan0')">WiFi Info</button>
+        <button onclick="setCmd('df /sdcard')">Storage</button>
+        <button onclick="setCmd('settings list global | head -30')">Settings</button>
+        <button onclick="setCmd('dumpsys window | grep mCurrentFocus')">Focus App</button>
+      </div>
+      <pre id="termOut" class="term-out">$ _</pre>
+    </div>
+  </section>
+
+  <!-- ═══ SETTINGS ════════════════════════════════════════ -->
+  <section id="settings" class="page">
+    <div class="phead"><div><small>CONFIGURATION</small><h2>Settings</h2></div></div>
+
+    <div class="panel">
+      <div class="ph"><div><small>NETWORK DEFAULTS</small><h3>Default Values</h3></div></div>
+      <div class="row gap wrap">
+        <label>Default Subnet<input id="cfgSubnet" class="inp" value="192.168.8" style="width:160px"></label>
+        <label>Router IP<input id="cfgRouterIp" class="inp" value="192.168.8.1" style="width:160px"></label>
+        <button class="btn-primary" style="align-self:flex-end" onclick="saveSettings()">SAVE SETTINGS</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><small>SETUP GUIDE</small><h3>Enable Wireless ADB on Android (One-Time)</h3></div></div>
+      <ol class="guide-list">
+        <li><b>Settings → About Phone</b> — tap "Build Number" 7 times</li>
+        <li>Developer mode enabled — go back to <b>Settings → Developer Options</b></li>
+        <li>Enable <b>Wireless Debugging</b> (Android 11+)</li>
+        <li>Tap "Wireless Debugging" → tap <b>"Pair device with pairing code"</b></li>
+        <li>Note the IP and PORT shown — use ADB Auto-Discover or enter manually</li>
+        <li>After first pair: auto-connect forever, no USB needed ✓</li>
+      </ol>
+      <div class="infobox yellow mt">
+        ⚡ After first setup, the phone connects wirelessly every single time. <b>Never need a USB cable again.</b>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><small>ABOUT</small><h3>WiFi Commander v2.0</h3></div></div>
+      <p class="muted">Built for Huawei E5576-325 · Electron + ADB + scrcpy<br>
+      Full network scan · Router control · Android stealth mirror · File manager · Device intel · ADB terminal<br><br>
+      <span style="color:var(--text3)">made by https://discord.gg/jcjYXNpQ8X</span></p>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-bg">
+  <div class="modal-box">
+    <div id="mTitle" class="modal-title"></div>
+    <div id="mBody" class="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn-sec" onclick="closeModal()">CANCEL</button>
+      <button class="btn-danger" id="mConfirm">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
